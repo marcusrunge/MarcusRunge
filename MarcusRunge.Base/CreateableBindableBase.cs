@@ -314,7 +314,7 @@ namespace MarcusRunge.Base
 
                 lock (state.Synchronization)
                 {
-                    state.Initialization = initialization;
+                    Volatile.Write(ref state.Initialization, initialization);
                 }
 
                 instance.RaiseCreationStateChanged();
