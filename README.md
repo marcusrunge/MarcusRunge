@@ -104,7 +104,7 @@ Behavior includes:
 
 - resolution for a requested `CultureInfo`
 - fallback to `CurrentUICulture`
-- reuse of `ResourceManager` instances
+- weakly cached `ResourceManager` instances, allowing collectible resource assemblies to unload
 - visible `[[ResourceKey]]` markers for missing resources
 - safe handling of missing resource manifests and satellite assemblies
 
@@ -117,6 +117,9 @@ Behavior includes:
 - declared enum names when no description exists
 - combined localized `[Flags]` values
 - textual representations of undefined numeric values
+- deterministic alias handling: the first declared field is used when fields share a value
+- weakly held enum metadata so collectible enum assemblies are not rooted by the cache
+- cached reflection metadata without caching localized strings, so culture changes are reflected
 
 ### EnumDescriptionTypeConverter
 
@@ -124,7 +127,7 @@ Behavior includes:
 
 ## MarcusRunge.Toolbox.Localization.Wpf
 
-`MarcusRunge.Toolbox.Localization.Wpf` targets `net10.0-windows` and enables WPF support.
+`MarcusRunge.Toolbox.Localization.Wpf` targets `net11.0-windows` and enables WPF support.
 
 ### EnumBindingSourceExtension
 

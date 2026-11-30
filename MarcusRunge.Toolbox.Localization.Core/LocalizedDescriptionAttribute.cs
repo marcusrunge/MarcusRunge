@@ -1,7 +1,7 @@
-﻿using System.Collections.Concurrent;
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Globalization;
 using System.Resources;
+using System.Runtime.CompilerServices;
 
 namespace MarcusRunge.Toolbox.Localization.Core
 {
@@ -11,7 +11,7 @@ namespace MarcusRunge.Toolbox.Localization.Core
     [AttributeUsage(AttributeTargets.Field, AllowMultiple = false, Inherited = false)]
     public sealed class LocalizedDescriptionAttribute : DescriptionAttribute
     {
-        private static readonly ConcurrentDictionary<Type, ResourceManager> _resourceManagers = new();
+        private static readonly ConditionalWeakTable<Type, ResourceManager> _resourceManagers = new();
 
         private readonly string _resourceKey;
         private readonly ResourceManager _resourceManager;
@@ -32,7 +32,7 @@ namespace MarcusRunge.Toolbox.Localization.Core
             if (string.IsNullOrWhiteSpace(resourceKey)) throw new ArgumentException("The resource key must not be empty or consist only of whitespace.", nameof(resourceKey));
             if (resourceType is null) throw new ArgumentNullException(nameof(resourceType));
             _resourceKey = resourceKey;
-            _resourceManager = _resourceManagers.GetOrAdd(resourceType, static type => new ResourceManager(type));
+            _resourceManager = _resourceManagers.GetValue(resourceType, static type => new ResourceManager(type));
         }
 
         /// <summary>
