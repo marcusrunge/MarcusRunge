@@ -181,11 +181,12 @@ IPv6 scanning defaults to a safety limit of 1,000,000 addresses. Callers may pro
 
 ## MarcusRunge.Toolbox.Security
 
-`MarcusRunge.Toolbox.Security` targets `net10.0`.
+`MarcusRunge.Toolbox.Security` targets `net11.0`.
 
 `CertificateProvider` creates self-signed certificates for development and testing with:
 
-- configurable RSA key size
+- configurable RSA key size (2048–16384 bits, in multiples of 8)
+- DNS-name validation and safely encoded X.500 common names
 - SHA-256 signatures
 - PKCS#1 signature padding
 - basic constraints
@@ -195,7 +196,7 @@ IPv6 scanning defaults to a safety limit of 1,000,000 addresses. Callers may pro
 - subject-key identifiers
 - password-protected PKCS#12 export
 
-The API is marked with `[SupportedOSPlatform("windows")]` and loads generated certificates using Windows machine-key storage.
+The API is marked with `[SupportedOSPlatform("windows")]` and loads generated certificates using Windows machine-key storage. The returned private key is exportable for compatibility with existing consumers; protect the certificate and any exported key material accordingly.
 
 Generated certificates are intended for development and testing. They are not a replacement for certificates issued and managed through an appropriate production certificate infrastructure.
 
