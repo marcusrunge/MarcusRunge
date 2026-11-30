@@ -204,6 +204,39 @@
 
                 Assert.True(validity.TotalDays > 365 * years - 10);
             }
+
+            [Theory]
+            [InlineData("localhost, OU=Injected")]
+            [InlineData("")]
+            [InlineData(" ")]
+            public void CreateCertificate_InvalidCommonName_ThrowsArgumentException(string commonName)
+            {
+                var exception = Assert.Throws<ArgumentException>(() => CertificateProvider.CreateCertificate("test-password", commonName));
+
+                Assert.Equal("commonName", exception.ParamName);
+            }
+
+            [Theory]
+            [InlineData(1024)]
+            [InlineData(2050)]
+            [InlineData(16384 + 8)]
+            public void CreateCertificate_InvalidRsaKeySize_ThrowsArgumentOutOfRangeException(int rsaKeySize)
+            {
+                var exception = Assert.Throws<ArgumentOutOfRangeException>(() => CertificateProvider.CreateCertificate("test-password", "localhost", rsaKeySize));
+
+                Assert.Equal("rsaKeySize", exception.ParamName);
+            }
+
+            [Theory]
+            [InlineData(0)]
+            [InlineData(-1)]
+            [InlineData(int.MaxValue)]
+            public void CreateCertificate_InvalidValidity_ThrowsArgumentOutOfRangeException(int years)
+            {
+                var exception = Assert.Throws<ArgumentOutOfRangeException>(() => CertificateProvider.CreateCertificate("test-password", "localhost", years: years));
+
+                Assert.Equal("years", exception.ParamName);
+            }
         }
     }
 }

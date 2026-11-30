@@ -25,12 +25,24 @@ namespace MarcusRunge.Toolbox.Security
         /// <param name="rsaKeySize">The size of the RSA key (default is 2048).</param>
         /// <param name="years">The number of years the certificate is valid (default is 5).</param>
         /// <returns>The created X509Certificate2 instance.</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="password"/> or <paramref name="commonName"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentException"><paramref name="commonName"/> is not a valid DNS name.</exception>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="rsaKeySize"/> is less than 2048 bits, greater than 16384 bits, or not divisible by 8; or <paramref name="years"/> is not positive or exceeds the supported date range.</exception>
         public static X509Certificate2 CreateCertificate(string password, string commonName, int rsaKeySize = 2048, int years = 5)
         {
-            // Create a new RSA key pair with the specified key size
+            ArgumentNullException.ThrowIfNull(password);
+            ArgumentNullException.ThrowIfNull(commonName);
+            if (Uri.CheckHostName(commonName) != UriHostNameType.Dns) throw new ArgumentException("The common name must be a valid DNS name.", nameof(commonName));
+            if (rsaKeySize is < 2048 or > 16384 || rsaKeySize % 8 != 0) throw new ArgumentOutOfRangeException(nameof(rsaKeySize), "The RSA key size must be between 2048 and 16384 bits and divisible by 8.");
+            if (years <= 0) throw new ArgumentOutOfRangeException(nameof(years), "The validity period must be positive.");
+
+            var now = DateTimeOffset.UtcNow;
+            if (years > DateTime.MaxValue.Year - now.Year) throw new ArgumentOutOfRangeException(nameof(years), "The validity period exceeds the supported date range.");
+
             using var rsa = RSA.Create(rsaKeySize);
-            // Create a certificate request with the specified common name, RSA key, hash algorithm, and signature padding
-            var request = new CertificateRequest($"CN={commonName}", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+            var subjectName = new X500DistinguishedNameBuilder();
+            subjectName.AddCommonName(commonName);
+            var request = new CertificateRequest(subjectName.Build(), rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
             // Add Basic Constraints extension (not a CA, no path length constraint, critical)
             request.CertificateExtensions.Add(new X509BasicConstraintsExtension(false, false, 0, true));
             // Add Key Usage extension (Digital Signature and Key Encipherment, critical)
@@ -46,12 +58,18 @@ namespace MarcusRunge.Toolbox.Security
             request.CertificateExtensions.Add(sanBuilder.Build());
             // Add Subject Key Identifier extension (not critical)
             request.CertificateExtensions.Add(new X509SubjectKeyIdentifierExtension(request.PublicKey, false));
-            // Create a self-signed certificate with the specified validity period
-            using var certificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddYears(years));
-            // Set the friendly name of the certificate to the common name
+            using var certificate = request.CreateSelfSigned(now.AddMinutes(-5), now.AddYears(years));
             certificate.FriendlyName = commonName;
-            // Export the certificate as PKCS#12 (PFX) with the specified password and load it with the appropriate key storage flags
-            return X509CertificateLoader.LoadPkcs12(certificate.Export(X509ContentType.Pfx, password), password, X509KeyStorageFlags.MachineKeySet | X509KeyStorageFlags.Exportable);
+
+            var pfx = certificate.Export(X509ContentType.Pfx, password);
+            try
+            {
+                return X509CertificateLoader.LoadPkcs12(pfx, password, X509KeyStorageFlags.MachineKeySet | X509KeyStorageFlags.Exportable);
+            }
+            finally
+            {
+                CryptographicOperations.ZeroMemory(pfx);
+            }
         }
     }
 }
